@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* Brand tokens. The source of truth is brand/README.md. */
+@theme {
+  --color-gypsum: #f4f6f3;
+  --color-shade: #1b2440;
+  --color-dusk: #4d5775;
+  --color-line: #cfd5d6;
+  --color-sky: #bfdce6;
+  --color-saffron: #f5a300;
+  --color-palm: #1f5a4c;
+  --color-henna: #a1301f;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-kufi), var(--font-kufi-arabic), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-gypsum font-sans text-shade antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-medium text-balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-shade);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--color-saffron);
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center rounded-sm bg-shade px-6 py-3 font-medium text-white transition-colors hover:bg-[#2e3b63] disabled:cursor-not-allowed disabled:bg-dusk;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 items-center justify-center rounded-sm border border-shade px-4 py-2 font-medium transition-colors hover:bg-shade hover:text-white;
+  }
+  .field {
+    @apply block min-h-12 w-full rounded-sm border border-dusk bg-white px-3 py-2;
+  }
+  .link {
+    @apply underline decoration-saffron decoration-2 underline-offset-4 hover:decoration-shade;
+  }
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-8;
+  }
+}
+
+.room .room-items {
+  transition: opacity 0.2s;
+}
+.room:hover .room-items {
+  opacity: 1;
+}
+.breeze path {
+  stroke-dasharray: 46 210;
+  animation: breeze 5s linear infinite;
+}
+@keyframes breeze {
+  from {
+    stroke-dashoffset: 256;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .breeze path {
+    animation: none;
+  }
+}
