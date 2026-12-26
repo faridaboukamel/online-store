@@ -1,0 +1,147 @@
+// Money is always stored as whole fils (100 fils = 1 AED) to avoid rounding errors.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum ProductType {
+  CANDLE
+  DIFFUSER
+  SPRAY
+  INCENSE
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  MOCK
+  STRIPE
+}
+
+model Scent {
+  id         Int       @id @default(autoincrement())
+  slug       String    @unique
+  name       String
+  nameAr     String
+  room       String
+  family     String
+  story      String
+  topNotes   String
+  heartNotes String
+  baseNotes  String
+  colorDeep  String
+  colorMid   String
+  colorPale  String
+  products   Product[]
+}
+
+model Product {
+  id          Int             @id @default(autoincrement())
+  slug        String          @unique
+  name        String
+  type        ProductType
+  size        String
+  description String
+  priceFils   Int
+  stock       Int             @default(0)
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  scentId     Int
+  scent       Scent           @relation(fields: [scentId], references: [id])
+  orderLines  OrderLine[]
+  movements   StockMovement[]
+
+  @@index([active, type])
+}
+
+// Every change to Product.stock is recorded here, so stock can be explained.
+model StockMovement {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+  delta     Int
+  reason    String
+  orderId   Int?
+  order     Order?   @relation(fields: [orderId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
+
+model Order {
+  id              Int             @id @default(autoincrement())
+  // Unguessable id used in customer-facing links.
+  token           String          @unique
+  status          OrderStatus     @default(PENDING)
+  provider        PaymentProvider
+  stripeSessionId String?         @unique
+  customerName    String
+  email           String
+  phone           String
+  address         String
+  emirate         String
+  subtotalFils    Int
+  shippingFils    Int
+  totalFils       Int
+  createdAt       DateTime        @default(now())
+  lines           OrderLine[]
+  events          OrderEvent[]
+  movements       StockMovement[]
+
+  @@index([status, createdAt])
+}
+
+// Name and price are copied from the product, so later edits never change an old order.
+model OrderLine {
+  id            Int     @id @default(autoincrement())
+  orderId       Int
+  order         Order   @relation(fields: [orderId], references: [id])
+  productId     Int
+  product       Product @relation(fields: [productId], references: [id])
+  name          String
+  unitPriceFils Int
+  quantity      Int
+}
+
+model OrderEvent {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id])
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model AdminUser {
+  id           Int            @id @default(autoincrement())
+  email        String         @unique
+  passwordHash String
+  sessions     AdminSession[]
+}
+
+model AdminSession {
+  // SHA-256 of the cookie value, so a leaked database cannot be used to sign in.
+  tokenHash String    @id
+  userId    Int
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model LoginAttempt {
+  id        Int      @id @default(autoincrement())
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
